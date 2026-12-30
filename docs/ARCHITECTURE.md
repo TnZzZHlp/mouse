@@ -14,12 +14,15 @@ src/
     atk/
       mod.rs
       x1_pro.rs              ATK X1 PRO 集合匹配和纯响应解码
+      x1_nearlink_8k.rs      ATK X1 NearLink 8K 集合匹配和纯响应解码
     protocols/
       compx.rs               共享 Compx 响应校验与配对型号解码
+      evision.rs             共享 EVISION 64 字节报文构造与响应校验
   transport/
     mod.rs                   BatteryTransport / BatteryConnection 接口
     hid.rs                   Windows HID 枚举、设备选择、连接后端分派、被动读取
-    compx.rs                 固定电量 GET、响应等待和轮询节奏
+    compx.rs                 固定 Compx 电量 GET、响应等待和轮询节奏
+    evision.rs               固定 EVISION power_info 查询、响应等待和轮询节奏
   monitor.rs                 连接、重试、按设备缓存读数、报告时效、状态去重
   diagnostics.rs             日志和进程单实例锁
   ui/
@@ -34,10 +37,12 @@ docs/
   Rapoo VT7/USB.md            有线 USB 抓包、描述符及模式差异
   ATK X1 PRO/PROTOCOL.md      主动电量 GET、字段及真实响应证据
   ATK X1 PRO/WIRELESS.md      1K / 8K 接收器、配对型号校验及无线报告
+  ATK X1 NearLink 8K/PROTOCOL.md  EVISION power_info 主动查询协议（有线与星闪 8K 接收器）
 examples/
   capture_vt7.rs              同时被动监听 VT7 有线与接收器状态集合
   inspect_hid.rs              指定 VID/PID 的描述符检查及可选被动监听
-  query_atk.rs                固定 ATK 电量 GET 的独立复现工具
+  query_atk.rs                固定 ATK Compx 电量 GET 的独立复现工具
+  query_atk_nearlink.rs       固定 ATK EVISION power_info GET 的独立复现工具
 ```
 
 依赖方向是 `main → UI / monitor → transport → devices → model`；`model` 不依赖 Windows 或 HID。
@@ -89,6 +94,8 @@ Compx 每 15 秒查询、响应超时 3 秒、单次输入等待 1 秒；失败�
 VT7 同时匹配有线 `4613` 和接收器 `1413`；两者共用解码，有线优先级较高。
 ATK X1 PRO 精确匹配 `373B:1016`、`101A` 或 `101B` 的 `FF02:0002`，通过 `ReadMethod::CompxBatteryQuery` 选择主动后端。
 `101A` / `101B` 还必须实际返回配对 CID/MID `2/38`；有线优先级较高。
+ATK X1 NearLink 8K 精确匹配 `373B:108B`（有线，Report 4）与 `373B:108C`（8K 星闪接收器，Report 5）的 `FFB2:0001`，
+通过 `ReadMethod::EvisionBatteryQuery` 选择独立的只读 EVISION 后端；有线优先级较高。
 其他同 VID 型号和接收器 PID 未验证，不扩宽匹配范围。
 `--device` 可选择驱动 ID 或具体实例路径。若多个驱动将来共享相同集合，必须先完善型号识别，
 不能依赖注册顺序猜测型号。

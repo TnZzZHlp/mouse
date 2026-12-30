@@ -9,6 +9,7 @@ use crate::model::{Battery, HidDescriptor};
 pub enum ReadMethod {
     PassiveInput,
     CompxBatteryQuery { expected_model: Option<(u8, u8)> },
+    EvisionBatteryQuery { report_id: u8 },
 }
 
 pub trait MouseDriver: Sync {
@@ -28,7 +29,11 @@ pub trait MouseDriver: Sync {
     fn decode(&self, report: &[u8]) -> Option<Battery>;
 }
 
-pub static DRIVERS: &[&dyn MouseDriver] = &[&rapoo::vt7::Vt7, &atk::x1_pro::X1Pro];
+pub static DRIVERS: &[&dyn MouseDriver] = &[
+    &rapoo::vt7::Vt7,
+    &atk::x1_pro::X1Pro,
+    &atk::x1_nearlink_8k::X1Nearlink8k,
+];
 
 pub fn find_driver(descriptor: HidDescriptor) -> Option<&'static dyn MouseDriver> {
     DRIVERS

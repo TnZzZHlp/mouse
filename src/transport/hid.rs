@@ -94,27 +94,35 @@ impl BatteryTransport for HidTransport {
                         "HID connected: {} [{}] {}",
                         identity.name, identity.driver, identity.id
                     ));
-                    if let ReadMethod::CompxBatteryQuery { expected_model } =
-                        driver.read_method(descriptor(info))
-                    {
-                        match super::compx::CompxConnection::new(
-                            device,
-                            identity,
-                            driver,
-                            expected_model,
-                        ) {
-                            Ok(connection) => return Ok(Box::new(connection)),
-                            Err(error) => errors.push(format!("{}：{error:#}", driver.name())),
+                    match driver.read_method(descriptor(info)) {
+                        ReadMethod::PassiveInput => {
+                            return Ok(Box::new(HidConnection {
+                                device,
+                                identity,
+                                driver,
+                                buffer: vec![0; driver.input_report_len()],
+                                logged_report: false,
+                            }));
                         }
-                        continue;
+                        ReadMethod::CompxBatteryQuery { expected_model } => {
+                            match super::compx::CompxConnection::new(
+                                device,
+                                identity,
+                                driver,
+                                expected_model,
+                            ) {
+                                Ok(connection) => return Ok(Box::new(connection)),
+                                Err(error) => {
+                                    errors.push(format!("{}：{error:#}", driver.name()));
+                                }
+                            }
+                        }
+                        ReadMethod::EvisionBatteryQuery { report_id } => {
+                            return Ok(Box::new(super::evision::EvisionConnection::new(
+                                device, identity, driver, report_id,
+                            )));
+                        }
                     }
-                    return Ok(Box::new(HidConnection {
-                        device,
-                        identity,
-                        driver,
-                        buffer: vec![0; driver.input_report_len()],
-                        logged_report: false,
-                    }));
                 }
                 Err(error) => errors.push(format!("{}：{error}", identity.name)),
             }

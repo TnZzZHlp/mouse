@@ -1,6 +1,7 @@
 //! Monitor-facing interface. A future queried HID/Bluetooth transport implements
 //! these traits without changing the monitor or UI.
 pub mod compx;
+pub mod evision;
 pub mod hid;
 
 use crate::model::{Battery, DeviceIdentity, ReportKind};

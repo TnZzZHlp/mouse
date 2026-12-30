@@ -1,8 +1,9 @@
 # Mouse Battery
 
 Windows 鼠标电量托盘程序。当前支持 **Rapoo VT7 / VT7 V2 有线 USB**（24AE:4613 / 24AE:4660）
-和 **2.4G 接收器**（24AE:1413 / 24AE:1460），以及 **ATK X1 PRO USB**（373B:1016）
-和已配对的 **ATK 1K / 8K 接收器**（373B:101A / 373B:101B，配对型号 2/38）。
+和 **2.4G 接收器**（24AE:1413 / 24AE:1460），**ATK X1 PRO USB**（373B:1016）
+和已配对的 **ATK 1K / 8K 接收器**（373B:101A / 373B:101B，配对型号 2/38），
+以及 **ATK X1 NearLink 8K 有线 USB**（373B:108B）与 **8K 星闪接收器**（373B:108C）。
 
 ## 使用
 
@@ -66,6 +67,7 @@ ATK 接充电器时仍通过无线接收器读取状态；接收器无响应时�
 cargo run -- --list
 cargo run -- --probe --device rapoo-vt7
 cargo run -- --probe --device atk-x1-pro
+cargo run -- --probe --device atk-x1-nearlink-8k
 cargo run -- --demo
 cargo run -- --smoke-test
 ```
@@ -89,6 +91,10 @@ ATK X1 PRO 的原生 Report 8 响应中 `[6]` 是电量，`[7]` 是充电状态�
 接收器建立连接时须通过 X1 PRO 配对型号核验。协议和实机抓包见
 [ATK X1 PRO 协议](docs/ATK%20X1%20PRO/PROTOCOL.md)。
 无线抓包与型号识别见 [1K / 8K 接收器协议](docs/ATK%20X1%20PRO/WIRELESS.md)。
+
+ATK X1 NearLink 8K 采用 EVISION 64 字节协议（`373B:108B` 有线 Report 4 / `373B:108C` 星闪接收器 Report 5，
+集合 `FFB2:0001`），仅发送只读 `power_info`（`0x1A`）查询，响应原生 `[8]` 为电量、`[9]` 为充电状态。
+协议分析与复现命令见 [ATK X1 NearLink 8K 协议](docs/ATK%20X1%20NearLink%208K/PROTOCOL.md)。
 
 ## 开发与扩展
 
