@@ -126,10 +126,11 @@ pub fn watch(
                         Err(error) => {
                             let error = format!("设备读取失败：{error:#}");
                             crate::diagnostics::log(&error);
-                            let status = session.last_reading.map_or_else(
-                                || Status::Offline(error),
-                                |reading| Status::Stale(identity.clone(), Some(reading)),
-                            );
+                            let status = session
+                                .last_reading
+                                .map_or(Status::Offline(error), |reading| {
+                                    Status::Stale(identity.clone(), Some(reading))
+                                });
                             emit(retain_last_reading(status, last_known.as_ref()));
                             break;
                         }
@@ -139,10 +140,13 @@ pub fn watch(
             Err(error) => {
                 let error = format!("{error:#}");
                 crate::diagnostics::log(&error);
-                emit(last_known.as_ref().map_or_else(
-                    || Status::Offline(error),
-                    |(identity, reading)| Status::Stale(identity.clone(), Some(*reading)),
-                ));
+                emit(
+                    last_known
+                        .as_ref()
+                        .map_or(Status::Offline(error), |(identity, reading)| {
+                            Status::Stale(identity.clone(), Some(*reading))
+                        }),
+                );
             }
         }
         for _ in 0..10 {
