@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and attach assets to (e.g. v0.1.3)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build & Release Windows x86_64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Format check
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Package EXE, ZIP, and SHA256SUMS
+        shell: pwsh
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          $exeName = "mouse-$env:TAG-windows-x86_64.exe"
+          $zipName = "mouse-$env:TAG-windows-x86_64.zip"
+
+          Copy-Item "target\release\mouse.exe" "dist\$exeName"
+          Compress-Archive -Path "target\release\mouse.exe" -DestinationPath "dist\$zipName" -Force
+
+          $exeHash = (Get-FileHash "dist\$exeName" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash "dist\$zipName" -Algorithm SHA256).Hash.ToLowerInvariant()
+
+          @(
+            "$exeHash  $exeName"
+            "$zipHash  $zipName"
+          ) | Set-Content -Path "dist\SHA256SUMS.txt" -Encoding ascii
+
+          Get-ChildItem dist
+          Get-Content "dist\SHA256SUMS.txt"
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $files = @(
+            "dist\mouse-$env:TAG-windows-x86_64.exe"
+            "dist\mouse-$env:TAG-windows-x86_64.zip"
+            "dist\SHA256SUMS.txt"
+          )
+          $exists = $true
+          try {
+            gh release view $env:TAG | Out-Null
+          } catch {
+            $exists = $false
+          }
+          if ($exists) {
+            gh release upload $env:TAG @files --clobber
+          } else {
+            gh release create $env:TAG @files --title $env:TAG --generate-notes
+          }
