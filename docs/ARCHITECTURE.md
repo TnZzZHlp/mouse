@@ -94,7 +94,7 @@ Compx 每 15 秒查询、响应超时 3 秒、单次输入等待 1 秒；失败�
 VT7 同时匹配有线 `4613` 和接收器 `1413`；两者共用解码，有线优先级较高。
 ATK X1 PRO 精确匹配 `373B:1016`、`101A` 或 `101B` 的 `FF02:0002`，通过 `ReadMethod::CompxBatteryQuery` 选择主动后端。
 `101A` / `101B` 还必须实际返回配对 CID/MID `2/38`；有线优先级较高。
-ATK X1 NearLink 8K 精确匹配 `373B:108B`（有线，Report 4）与 `373B:108C`（8K 星闪接收器，Report 5）的 `FFB2:0001`，
+ATK X1 NearLink 8K 精确匹配 `373B:108B`（有线，`FFB0:0001`，Report 4）与 `373B:108C`（8K 星闪接收器，`FFB3:0001`，Report 5），
 通过 `ReadMethod::EvisionBatteryQuery` 选择独立的只读 EVISION 后端；有线优先级较高。
 其他同 VID 型号和接收器 PID 未验证，不扩宽匹配范围。
 `--device` 可选择驱动 ID 或具体实例路径。若多个驱动将来共享相同集合，必须先完善型号识别，

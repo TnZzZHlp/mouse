@@ -16,9 +16,11 @@ impl MouseDriver for X1Nearlink8k {
     }
     fn matches(&self, descriptor: HidDescriptor) -> bool {
         descriptor.vendor_id == 0x373b
-            && matches!(descriptor.product_id, 0x108b | 0x108c)
-            && descriptor.usage_page == 0xffb2
             && descriptor.usage == 1
+            && matches!(
+                (descriptor.product_id, descriptor.usage_page),
+                (0x108b, 0xffb0) | (0x108c, 0xffb3)
+            )
     }
     fn connection_priority(&self, descriptor: HidDescriptor) -> u8 {
         if descriptor.product_id == 0x108b {
@@ -130,11 +132,12 @@ mod tests {
         let wired = HidDescriptor {
             vendor_id: 0x373b,
             product_id: 0x108b,
-            usage_page: 0xffb2,
+            usage_page: 0xffb0,
             usage: 1,
         };
         let wireless = HidDescriptor {
             product_id: 0x108c,
+            usage_page: 0xffb3,
             ..wired
         };
 
@@ -152,17 +155,31 @@ mod tests {
             ReadMethod::EvisionBatteryQuery { report_id: 5 }
         );
 
-        for usage_page in [1, 0xff02, 0xff04, 0xff05] {
+        for usage_page in [1, 0xff02, 0xff04, 0xff05, 0xffb1, 0xffb2, 0xffb3, 0xffb4] {
             assert!(!X1Nearlink8k.matches(HidDescriptor {
                 usage_page,
                 ..wired
             }));
         }
+        for usage_page in [1, 0xff02, 0xff04, 0xff05, 0xffb0, 0xffb1, 0xffb2, 0xffb4] {
+            assert!(!X1Nearlink8k.matches(HidDescriptor {
+                usage_page,
+                ..wireless
+            }));
+        }
         assert!(!X1Nearlink8k.matches(HidDescriptor { usage: 2, ..wired }));
+        assert!(!X1Nearlink8k.matches(HidDescriptor {
+            usage: 2,
+            ..wireless
+        }));
         for product_id in [0x1016, 0x101a, 0x101b, 0x1156, 0x1179, 0x11b5] {
             assert!(!X1Nearlink8k.matches(HidDescriptor {
                 product_id,
                 ..wired
+            }));
+            assert!(!X1Nearlink8k.matches(HidDescriptor {
+                product_id,
+                ..wireless
             }));
         }
         assert!(!X1Nearlink8k.matches(HidDescriptor {

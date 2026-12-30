@@ -16,10 +16,10 @@ fn main() -> Result<()> {
         matches!(pid, 0x108b | 0x108c),
         "Only ATK X1 NearLink 8K wired (108B) or 8K dongle (108C) PIDs allowed"
     );
-    let report_id = if pid == 0x108b {
-        evision::WIRED_REPORT_ID
+    let (report_id, usage_page) = if pid == 0x108b {
+        (evision::WIRED_REPORT_ID, 0xffb0)
     } else {
-        evision::WIRELESS_REPORT_ID
+        (evision::WIRELESS_REPORT_ID, 0xffb3)
     };
     let api = HidApi::new()?;
     let info = api
@@ -27,10 +27,12 @@ fn main() -> Result<()> {
         .find(|info| {
             info.vendor_id() == 0x373b
                 && info.product_id() == pid
-                && info.usage_page() == 0xffb2
+                && info.usage_page() == usage_page
                 && info.usage() == 1
         })
-        .context("ATK X1 NearLink 8K FFB2:0001 collection not connected")?;
+        .with_context(|| {
+            format!("ATK X1 NearLink 8K {usage_page:04X}:0001 collection not connected")
+        })?;
     let device = info.open_device(&api)?;
     let request_code = evision::next_request_code(0);
     let request = evision::battery_request(report_id, request_code)

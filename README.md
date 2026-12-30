@@ -92,8 +92,7 @@ ATK X1 PRO 的原生 Report 8 响应中 `[6]` 是电量，`[7]` 是充电状态�
 [ATK X1 PRO 协议](docs/ATK%20X1%20PRO/PROTOCOL.md)。
 无线抓包与型号识别见 [1K / 8K 接收器协议](docs/ATK%20X1%20PRO/WIRELESS.md)。
 
-ATK X1 NearLink 8K 采用 EVISION 64 字节协议（`373B:108B` 有线 Report 4 / `373B:108C` 星闪接收器 Report 5，
-集合 `FFB2:0001`），仅发送只读 `power_info`（`0x1A`）查询，响应原生 `[8]` 为电量、`[9]` 为充电状态。
+ATK X1 NearLink 8K 采用 EVISION 64 字节协议（`373B:108B` 有线 `FFB0:0001` Report 4 / `373B:108C` 星闪接收器 `FFB3:0001` Report 5），仅发送只读 `power_info`（`0x1A`）查询，响应原生 `[8]` 为电量、`[9]` 为充电状态。
 协议分析与复现命令见 [ATK X1 NearLink 8K 协议](docs/ATK%20X1%20NearLink%208K/PROTOCOL.md)。
 
 ## 开发与扩展

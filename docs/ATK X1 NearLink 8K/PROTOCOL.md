@@ -9,10 +9,17 @@ ATK X1 NearLink 8K 在官方驱动中归属 **EVISION** 芯片方案（控制器
 
 ## 设备标识与 HID 集合
 
-| 连接方式 | VID:PID（十六进制） | VID:PID（十进制） | HID 集合 | Report ID |
+| 连接方式 | VID:PID（十六进制） | VID:PID（十进制） | Windows 原生电量集合 | Report ID |
 |---|---|---|---|---|
-| 有线 USB（8K） | `373B:108B` | `14139:4235` | `FFB2:0001`（`65458:1`） | `04`（4） |
-| 8K 星闪接收器 | `373B:108C` | `14139:4236` | `FFB2:0001`（`65458:1`） | `05`（5） |
+| 有线 USB（8K） | `373B:108B` | `14139:4235` | `FFB0:0001`（`MI_01/COL04`） | `04`（4） |
+| 8K 星闪接收器 | `373B:108C` | `14139:4236` | `FFB3:0001`（`MI_01/COL05`） | `05`（5） |
+
+> 注：WebHID 设备选择器过滤 `FFB2:0001`（`MI_01/COL03`）以打开整组 `MI_01` 接口，但在 Windows 实机 `HIDP_CAPS` 枚举中：
+> - `COL02` (`FFB1:0001`)：Out=13，Report ID 8（不使用）
+> - `COL03` (`FFB2:0001`)：In=64 / Out=64，Report ID 9（配对通道；向此集合发 Report 5 会返回 `ERROR_INVALID_FUNCTION (os error 1)`）
+> - `COL04` (`FFB0:0001`)：In=64 / Out=64，Report ID 4（有线通道）
+> - `COL05` (`FFB3:0001`)：In=64 / Out=64，Report ID 5（无线星闪接收器通道）
+> - `COL06` (`FFB4:0001`)：In=64 / Out=64，Report ID 6（不使用）
 
 `373B:108C` 在官方清单中专用于 `ATK X1 Nearlink`（同方案的 `ATK F1 Nearlink` 使用独立的接收器 PID `4473` / `0x1179`）。
 官方清单中未验证的其他 EVISION 型号（如 F1 NearLink、A9 Ultimate NearLink）不纳入匹配范围。
@@ -97,8 +104,8 @@ cargo run --locked -- --probe --device atk-x1-nearlink-8k
 | 请求命令 `0x1A` 与 63 字节 payload | ATK HUB v3.2.38 `ju`/`li`/`Po` 静态分析 |
 | 电量与充电字段偏移（`DATA_OFFSET = 7`，原生 `[8]`/`[9]`） | ATK HUB v3.2.38 `C1.createBattery` 静态分析 |
 | 异步事件头（DPI / 休眠 / 配对 / `unOnLine`） | ATK HUB v3.2.38 `HZ.handleInputReport` 静态分析 |
-| Windows 原生 HID 集合、实际报告长度与 `[3]` 响应头语义 | 待 Windows 真机抓包核验 |
-| 无线休眠/关机响应与充满状态码 | 待 Windows 真机抓包核验 |
+| Windows 原生 HID 集合与 64 字节报告长度（`373B:108C`） | Windows 真机 `HIDP_CAPS` 已实测确认（`COL04=FFB0/ID4`, `COL05=FFB3/ID5`, In=64/Out=64） |
+| `[3]` 响应头语义、无线休眠/关机响应与充满状态码 | 待 Windows 真机抓包核验 |
 
 ## 实现边界
 
